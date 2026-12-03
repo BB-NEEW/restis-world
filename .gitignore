@@ -1,0 +1,13 @@
+# Mac, Python and editor leftovers
+.DS_Store
+__pycache__/
+.venv/
+.env
+.claude/
+
+# Made by the audio generator on each run
+tools/narration.json
+
+# Narrator samples stay on this Mac: anyone could imitate the voice from them
+voices/*
+!voices/README.md

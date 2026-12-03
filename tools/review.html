@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Narration check</title>
+<!-- Listen to every recorded scene, flag the ones to record again. Open via the local server:
+     http://localhost:8765/tools/review.html -->
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#1c1e1e;--mute:#6a6f6f;--line:#e0e0dc;--acc:#0e7a6b;--accbg:#e6f3f0;--warn:#9a4d00;--warnbg:#fff1dc;--bad:#b3261e;--badbg:#fde9e7}
+@media (prefers-color-scheme:dark){:root{--bg:#151717;--card:#1f2222;--ink:#ecece9;--mute:#9ba1a1;--line:#323737;--acc:#57c7b2;--accbg:#183430;--warn:#ffb65c;--warnbg:#3a2a14;--bad:#ff8f86;--badbg:#3c1e1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:12px 16px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.top a{color:var(--acc);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--card);color:var(--ink);padding:6px 12px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--card)}
+select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);max-width:100%}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+#sum{font-size:13px;color:var(--mute);margin-top:8px}
+main{padding-bottom:120px}
+h2{font-size:15px;margin:26px 0 8px;color:var(--mute);font-weight:600}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0}
+.row.playing{border-color:var(--acc);box-shadow:0 0 0 2px var(--accbg)}
+.row.marked{border-color:var(--bad)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.meta .key{font:12px ui-monospace,Menlo,monospace;color:var(--mute)}
+.mute{color:var(--mute)}
+.b{font-size:12px;padding:1px 8px;border-radius:99px}
+.b.warn{background:var(--warnbg);color:var(--warn)}
+.b.bad{background:var(--badbg);color:var(--bad)}
+.redo{margin-left:auto}
+.row p{margin:6px 0 10px}
+audio{width:100%;height:36px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:2}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#redoList{flex:1 1 260px;font-size:14px;overflow-wrap:anywhere}
+footer button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+footer button.primary{background:var(--acc);border-color:var(--acc);color:var(--card)}
+footer button:disabled{opacity:.45;cursor:default}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Narration check</h1><a href="../index.html">Open the course</a></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Language"><button type="button" data-lang="de">Deutsch</button><button type="button" data-lang="en">English</button></div>
+    <select id="stop" aria-label="Stop"></select>
+    <select id="show" aria-label="Show">
+      <option value="all">All scenes</option>
+      <option value="check">Only scenes to check</option>
+      <option value="redo">Only scenes marked for redo</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="playOn"> Play on to the next scene</label>
+  </div>
+  <div id="sum"></div>
+</div></header>
+<main class="wrap" id="list"><p class="mute">Loading…</p></main>
+<footer><div class="wrap">
+  <div id="redoList"></div>
+  <button type="button" class="primary" id="copy">Copy list for Claude</button>
+  <button type="button" id="clear">Clear</button>
+</div></footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const escH = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("wte-review-" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("wte-review-" + k, JSON.stringify(v)); } catch {} },
+  };
+  // Same fingerprint as js/app.js and tools/generate_audio.py.
+  function textHash(s) { let h = 0x811c9dc5; for (const b of new TextEncoder().encode(s)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
+  const secs = (ms) => (ms / 1000).toFixed(1) + " s";
+
+  let lang = store.get("lang", "de"), stop = store.get("stop", "all"), show = store.get("show", "all");
+  let redo = new Set(store.get("redo", []));
+  let rows = [];
+
+  function build() {
+    const clips = (window.WTE_AUDIO || {}).clips || {};
+    rows = [];
+    for (const st of STATIONS) {
+      ((COURSE[st.id] || {}).beats || []).forEach((b, n) => {
+        for (const lg of ["de", "en"]) {
+          const key = `${lg}/s${st.id}-b${n}`, text = b[lg], c = clips[key];
+          rows.push({ key, lang: lg, st, n, text, c, state: !c ? "missing" : c.h !== textHash(text) ? "changed" : "ok", pace: "" });
+        }
+      });
+    }
+    // A clip far longer or shorter than its text usually takes may have a long pause, a repeat or a cut.
+    for (const lg of ["de", "en"]) {
+      const ok = rows.filter((r) => r.lang === lg && r.state === "ok");
+      const rates = ok.map((r) => r.c.ms / r.text.length).sort((a, b) => a - b);
+      const med = rates[Math.floor(rates.length / 2)] || 1;
+      for (const r of ok) { const q = r.c.ms / r.text.length / med; r.pace = q > 1.5 ? "long" : q < 0.65 ? "short" : ""; }
+    }
+  }
+
+  const needsCheck = (r) => r.state !== "ok" || r.pace;
+
+  function render() {
+    document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    $("#stop").innerHTML = `<option value="all">All stops</option>` +
+      STATIONS.map((s) => `<option value="${s.id}">Stop ${s.id} · ${escH(s.t[lang])}</option>`).join("");
+    $("#stop").value = stop;
+    $("#show").value = show;
+
+    const mine = rows.filter((r) => r.lang === lang);
+    const total = mine.reduce((t, r) => t + (r.c ? r.c.ms : 0), 0);
+    const toCheck = mine.filter(needsCheck).length;
+    $("#sum").textContent = `${mine.length} scenes · ${Math.round(total / 60000)} min of audio · ${toCheck} flagged to check`;
+
+    const vis = mine.filter((r) => (stop === "all" || String(r.st.id) === stop) &&
+      (show === "all" || (show === "check" && needsCheck(r)) || (show === "redo" && redo.has(r.key))));
+    let html = "", cur = null;
+    for (const r of vis) {
+      if (r.st !== cur) { cur = r.st; html += `<h2>Stop ${r.st.id} · ${escH(r.st.t[lang])}</h2>`; }
+      const badge =
+        r.state === "missing" ? `<span class="b bad">no recording</span>` :
+        r.state === "changed" ? `<span class="b bad">text changed since recording</span>` :
+        r.pace === "long" ? `<span class="b warn">unusually long, listen closely</span>` :
+        r.pace === "short" ? `<span class="b warn">unusually short, listen closely</span>` : "";
+      html += `<article class="row${redo.has(r.key) ? " marked" : ""}" data-key="${r.key}">
+        <div class="meta"><strong>Scene ${r.n + 1}</strong><span class="key">${r.key}</span>${r.c ? `<span class="mute">${secs(r.c.ms)}</span>` : ""}${badge}
+          <label class="chk redo"><input type="checkbox"${redo.has(r.key) ? " checked" : ""}> Redo</label></div>
+        <p>${escH(r.text)}</p>
+        ${r.c ? `<audio controls preload="none" src="../${r.c.f}?v=${r.c.v || ""}"></audio>` : ""}
+      </article>`;
+    }
+    $("#list").innerHTML = html || `<p class="mute">Nothing to show here.</p>`;
+    updateRedo();
+  }
+
+  function updateRedo() {
+    const keys = [...redo].sort();
+    $("#redoList").innerHTML = keys.length
+      ? `<strong>${keys.length} marked for redo:</strong> ${keys.join(", ")}`
+      : `<span class="mute">Tick “Redo” on any scene that sounds off. The list is kept in this browser.</span>`;
+    $("#copy").disabled = $("#clear").disabled = !keys.length;
+  }
+
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; store.set("lang", lang); render(); }));
+  $("#stop").addEventListener("change", (e) => { stop = e.target.value; store.set("stop", stop); render(); });
+  $("#show").addEventListener("change", (e) => { show = e.target.value; store.set("show", show); render(); });
+  const playOn = $("#playOn");
+  playOn.checked = store.get("playOn", true);
+  playOn.addEventListener("change", () => store.set("playOn", playOn.checked));
+
+  const list = $("#list");
+  list.addEventListener("change", (e) => {
+    const row = e.target.closest(".row");
+    if (!row || e.target.type !== "checkbox") return;
+    e.target.checked ? redo.add(row.dataset.key) : redo.delete(row.dataset.key);
+    row.classList.toggle("marked", e.target.checked);
+    store.set("redo", [...redo]);
+    updateRedo();
+  });
+  // Media events don't bubble, so listen in the capture phase.
+  list.addEventListener("play", (e) => {
+    list.querySelectorAll("audio").forEach((a) => { if (a !== e.target) a.pause(); });
+    list.querySelectorAll(".row.playing").forEach((r) => r.classList.remove("playing"));
+    e.target.closest(".row").classList.add("playing");
+  }, true);
+  list.addEventListener("ended", (e) => {
+    e.target.closest(".row").classList.remove("playing");
+    if (!playOn.checked) return;
+    const all = [...list.querySelectorAll("audio")], next = all[all.indexOf(e.target) + 1];
+    if (next) { next.closest(".row").scrollIntoView({ block: "center", behavior: "smooth" }); next.play(); }
+  }, true);
+
+  $("#copy").addEventListener("click", async () => {
+    const text = `Please re-record these scenes: ${[...redo].sort().join(", ")}`;
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+    $("#copy").textContent = "Copied";
+    setTimeout(() => ($("#copy").textContent = "Copy list for Claude"), 1500);
+  });
+  $("#clear").addEventListener("click", () => { redo.clear(); store.set("redo", []); render(); });
+
+  // Load the course text and the clip list fresh every time, so a new recording shows up on reload.
+  const load = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src + "?t=" + Date.now(); s.onload = s.onerror = ok; document.head.append(s); });
+  load("../js/content.js").then(() => load("../audio/manifest.js")).then(() => {
+    if (typeof STATIONS === "undefined") { list.innerHTML = `<p>Couldn't load the course text. Open this page through the local server.</p>`; return; }
+    build();
+    render();
+  });
+})();
+</script>
+</body>
+</html>
