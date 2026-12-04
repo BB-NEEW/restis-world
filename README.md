@@ -17,6 +17,7 @@ short narrated film, a quiz and the question "Does EEW use it?".
 | `audio/manifest.js` | Which clips exist, how long they are, and the text fingerprint they were made from |
 | `voices/` | Optional narrator samples that the voice imitates (see `voices/README.md`) |
 | `tools/` | The audio generator |
+| `docs/` | What the code can't show: who the training is for, why each rule holds, and the open questions; start at `docs/overview.md` |
 
 ## Open it on this Mac
 
@@ -69,10 +70,7 @@ With the local server running, open http://localhost:8765/tools/review.html. It 
 with its text and recording, flags clips that are unusually long or short for their text, and
 collects the scenes you tick for another take.
 
-For a long unattended run (all scenes take roughly 13–17 hours on an M2 with 8 GB), use
-`tools/record_all.sh` (optionally with a start time, e.g. `tools/record_all.sh 15:00`). It records
-German, then English, keeps the Mac awake, and logs to `~/Library/Logs/wte-audio.log`.
-Keep the Mac plugged in with the lid open.
+For a long unattended run (all scenes take roughly 13–17 hours on an M2 with 8 GB), use `tools/record_all.sh` (optionally with a start time, e.g. `tools/record_all.sh 15:00`). It records German, then English, and logs to `~/Library/Logs/wte-audio.log`. It doesn't keep the Mac awake by itself and pauses whenever the Mac sleeps, so keep the Mac plugged in with the lid open.
 
 ## Only on claude.ai
 
