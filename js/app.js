@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $("#app");
 const t = (k) => UI[LANG][k] ?? k;
 const tr = (o) => (o ? o[LANG] ?? o.en : "");
-const LIVE = STATIONS.filter((s) => s.live).map((s) => s.id);
+const STATION_IDS = STATIONS.map((s) => s.id);
 const PASS = 0.8;
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -62,9 +62,9 @@ function mapSVG() {
   s += `<circle cx="610" cy="530" r="6" fill="var(--st2)"/><text x="624" y="535" class="sub">${esc(L("Liquid and solid fuels", "Flüssige und feste Brennstoffe"))}</text>`;
   const main = [[80, 150, "ink"], [150, 335, "st1"], [335, 585, "st2"], [585, 790, "st3"], [790, 1130, "st4"], [1130, 1180, "ink"]];
   for (const [a, b, c] of main) s += `<line class="rail" x1="${a}" y1="250" x2="${b}" y2="250" stroke="var(--${c})"/>`;
-  const next = LIVE.find((id) => !isDone(id));
+  const next = STATION_IDS.find((id) => !isDone(id));
   for (const p of STATIONS) {
-    const done = isDone(p.id), cls = `st${p.live ? " live" : ""}${done ? " done" : ""}`;
+    const done = isDone(p.id), cls = `st${done ? " done" : ""}`;
     let anchor = "middle", lx = p.x, ny = p.y - 42, sy = p.y - 26;
     if (p.lab === "b") { ny = p.y + 40; sy = p.y + 56; }
     if (p.lab === "sa") { anchor = "start"; lx = p.x - 14; ny = p.y - 38; sy = p.y - 23; }
@@ -73,7 +73,7 @@ function mapSVG() {
     if (p.id === 9) { anchor = "start"; lx = p.x - 12; }
     if (p.id === 12) { anchor = "end"; lx = p.x + 18; }
     if (p.id === 0) { anchor = "start"; lx = p.x - 18; }
-    s += `<a href="#station-${p.id}" class="${cls}" aria-label="${esc(t("stopN") + " " + p.id + ": " + tr(p.t) + (p.live ? "" : ", " + t("soon")))}">`;
+    s += `<a href="#station-${p.id}" class="${cls}" aria-label="${esc(t("stopN") + " " + p.id + ": " + tr(p.t))}">`;
     if (p.id === next) s += `<circle class="here" cx="${p.x}" cy="${p.y}" r="17"/>`;
     s += `<circle class="disc" cx="${p.x}" cy="${p.y}" r="15"/><text class="num" x="${p.x}" y="${p.y + 4.5}">${done ? "✓" : p.id}</text>`;
     s += `<text class="nm" x="${lx}" y="${ny}" text-anchor="${anchor}">${esc(tr(p.t))}</text><text class="sub" x="${lx}" y="${sy}" text-anchor="${anchor}">${esc(tr(p.s))}</text></a>`;
@@ -82,17 +82,15 @@ function mapSVG() {
 }
 
 function renderHome() {
-  const doneN = LIVE.filter(isDone).length;
+  const doneN = STATION_IDS.filter(isDone).length;
   const rows = STATIONS.map((p) => {
     const pr = st(p.id), done = isDone(p.id);
-    const meta = p.live
-      ? `${pr.total ? `<span class="pill">${t("best")} ${pr.best}/${pr.total}</span>` : ""}<span class="pill ${done ? "" : "mint"}">${done ? t("completed") : pr.watched ? t("watched") : t("open")}</span>`
-      : `<span class="chip s0">${t("soon")}</span>`;
-    return `<li><a class="row${p.live ? " live" : ""}${done ? " done" : ""}" href="#station-${p.id}"><span class="n">${done ? "✓" : p.id}</span><span><h3>${esc(tr(p.t))}</h3><p>${esc(tr(p.s))}</p></span><span class="meta"><span class="chip s${p.stage}">${esc(tr(STAGES[p.stage]))}</span>${meta}</span></a></li>`;
+    const meta = `${pr.total ? `<span class="pill">${t("best")} ${pr.best}/${pr.total}</span>` : ""}<span class="pill ${done ? "" : "mint"}">${done ? t("completed") : pr.watched ? t("watched") : t("open")}</span>`;
+    return `<li><a class="row${done ? " done" : ""}" href="#station-${p.id}"><span class="n">${done ? "✓" : p.id}</span><span><h3>${esc(tr(p.t))}</h3><p>${esc(tr(p.s))}</p></span><span class="meta"><span class="chip s${p.stage}">${esc(tr(STAGES[p.stage]))}</span>${meta}</span></a></li>`;
   }).join("");
   app.innerHTML = `<div class="wrap">
     <section class="hero"><div class="hero-row"><div><h1>${esc(t("h1"))}</h1><p class="lede">${esc(t("lede"))}</p></div>
-      <div class="meter"><b>${doneN}/${LIVE.length}</b><small>${esc(t("done"))}</small></div></div>
+      <div class="meter"><b>${doneN}/${STATION_IDS.length}</b><small>${esc(t("done"))}</small></div></div>
       <div class="mapbox" tabindex="0">${mapSVG()}</div>
       <ul class="legend" aria-label="${esc(t("stageLegend"))}">${[1, 2, 3, 4].map((i) => `<li><span class="chip s${i}">${esc(tr(STAGES[i]))}</span></li>`).join("")}</ul>
     </section>
@@ -253,7 +251,7 @@ function mountPlayer(root, sid) {
 /* ----- quiz ----- */
 function mountQuiz(root, sid) {
   const qs = COURSE[sid].quiz; let n = 0, res = [], picked = null;
-  const nextLive = LIVE.find((id) => id > sid);
+  const nextStation = STATION_IDS.find((id) => id > sid);
   function draw() {
     if (n >= qs.length) return end();
     const q = qs[n];
@@ -279,7 +277,7 @@ function mountQuiz(root, sid) {
     root.innerHTML = `<div class="quiz"><div class="score"><b>${score}</b><span>${t("scoreOf")} ${qs.length}</span></div>
       <p style="margin:10px 0 4px;font-family:var(--display);font-weight:600;color:var(--ink)">${esc(ok ? t("passed") : t("notPassed"))}</p>
       <p class="src" style="margin-top:0">${esc(S.db && S.uid ? t("saved") : t("savedLocal"))}</p>
-      <div class="qfoot"><button class="btn ghost" type="button">${t("retry")}</button>${ok ? `<a class="btn mint" href="${nextLive != null ? "#station-" + nextLive : "#map"}">${nextLive != null ? t("nextStop") : t("map")}</a>` : ""}</div></div>`;
+      <div class="qfoot"><button class="btn ghost" type="button">${t("retry")}</button>${ok ? `<a class="btn mint" href="${nextStation != null ? "#station-" + nextStation : "#map"}">${nextStation != null ? t("nextStop") : t("map")}</a>` : ""}</div></div>`;
     $(".btn.ghost", root).onclick = () => { n = 0; res = []; draw(); };
   }
   draw();
@@ -319,11 +317,6 @@ function renderStation(sid) {
   const p = STATIONS[sid];
   const head = `<a class="crumb" href="#map">‹ ${esc(t("back"))}</a>
     <div class="st-head"><div><h1>${esc(tr(p.t))}</h1><p class="sub">${esc(tr(p.s))}</p></div><span class="chip s${p.stage}">${esc(t("stopN"))} ${sid}, ${esc(tr(STAGES[p.stage]))}</span></div>`;
-  if (!p.live) {
-    const fin = sid === 12;
-    app.innerHTML = `<div class="wrap">${head}<div class="note"><b>${esc(fin ? t("finalH") : t("soonH"))}.</b> ${esc(fin ? t("finalP") : t("soonP"))}</div><div style="height:40vh"></div></div>`;
-    return null;
-  }
   const c = COURSE[sid]; let acc = 0;
   const beatsHtml = c.beats.map((b, n) => { const li = `<li><time>${mmss(acc)}</time><span>${esc(b[LANG])}<span class="vis">${esc(t("onScreen"))}: ${esc(tr(b.v))}</span></span></li>`; acc += beatLen(sid, n); return li; }).join("");
   app.innerHTML = `<div class="wrap">${head}<div id="player"></div>
@@ -372,18 +365,18 @@ function renderOverview() {
     const names = S.user ? await S.user.profiles(docs.map((d) => d.id)) : {};
     docs.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
     const pct = (d, id) => { const s = d.stations?.["s" + id]; return s && s.total ? s.best / s.total : null; };
-    const allDone = docs.filter((d) => LIVE.every((id) => (pct(d, id) ?? 0) >= PASS)).length;
-    const scores = docs.flatMap((d) => LIVE.map((id) => pct(d, id)).filter((v) => v !== null));
+    const allDone = docs.filter((d) => STATION_IDS.every((id) => (pct(d, id) ?? 0) >= PASS)).length;
+    const scores = docs.flatMap((d) => STATION_IDS.map((id) => pct(d, id)).filter((v) => v !== null));
     const avg = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) + "%" : "–";
     let h = `<div class="kpis"><div class="kpi"><b>${docs.length}</b><span>${esc(t("learners"))}</span></div><div class="kpi"><b>${allDone}</b><span>${esc(t("compl"))}</span></div><div class="kpi"><b>${avg}</b><span>${esc(t("avg"))}</span></div></div>`;
-    h += `<div class="tablebox"><table><thead><tr><th>${esc(t("learner"))}</th>${LIVE.map((id) => `<th>${esc(t("stopN"))} ${id}</th>`).join("")}<th>${esc(t("last"))}</th></tr></thead><tbody>`;
+    h += `<div class="tablebox"><table><thead><tr><th>${esc(t("learner"))}</th>${STATION_IDS.map((id) => `<th>${esc(t("stopN"))} ${id}</th>`).join("")}<th>${esc(t("last"))}</th></tr></thead><tbody>`;
     for (const d of docs) {
       h += `<tr><td><span class="who"><img alt="" data-av="${esc(d.id)}"><span data-nm="${esc(d.id)}"></span></span></td>`;
-      for (const id of LIVE) { const s = d.stations?.["s" + id]; h += `<td>${s && s.total ? `<span class="pill ${s.best / s.total >= PASS ? "mint" : ""}">${s.best}/${s.total}</span>` : s && s.watched ? `<span class="chip s0">${esc(t("watched"))}</span>` : "–"}</td>`; }
+      for (const id of STATION_IDS) { const s = d.stations?.["s" + id]; h += `<td>${s && s.total ? `<span class="pill ${s.best / s.total >= PASS ? "mint" : ""}">${s.best}/${s.total}</span>` : s && s.watched ? `<span class="chip s0">${esc(t("watched"))}</span>` : "–"}</td>`; }
       h += `<td>${d.updatedAt ? new Date(d.updatedAt).toLocaleDateString(LANG === "de" ? "de-DE" : "en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "–"}</td></tr>`;
     }
     h += `</tbody></table></div><h2 style="margin:40px 0 4px">${esc(t("qStats"))}</h2><div class="tablebox"><table><tbody>`;
-    for (const id of LIVE) COURSE[id].quiz.forEach((q, n) => {
+    for (const id of STATION_IDS) COURSE[id].quiz.forEach((q, n) => {
       const a = docs.map((d) => d.stations?.["s" + id]?.last?.[n]).filter((v) => v === 0 || v === 1);
       const share = a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 100) : null;
       h += `<tr><td style="white-space:nowrap">${esc(t("stopN"))} ${id}, ${t("q")} ${n + 1}</td><td>${esc(tr(q.q))}</td><td style="width:140px"><div class="bar"><i style="width:${share ?? 0}%"></i></div></td><td class="num">${share === null ? "–" : share + "%"}</td></tr>`;
