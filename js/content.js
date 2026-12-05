@@ -8,43 +8,43 @@ const STAGES = [
 ];
 
 const STATIONS = [
-  { id: 0, stage: 0, x: 80, y: 250, live: true, lab: "b",
+  { id: 0, stage: 0, x: 80, y: 250, lab: "b",
     t: { en: "Welcome aboard", de: "Willkommen an Bord" },
     s: { en: "The whole plant in 4 minutes", de: "Die ganze Anlage in 4 Minuten" } },
-  { id: 1, stage: 1, x: 235, y: 250, live: true, lab: "a",
+  { id: 1, stage: 1, x: 235, y: 250, lab: "a",
     t: { en: "Tipping hall & pre-treatment", de: "Anlieferung & Vorbehandlung" },
     s: { en: "Bunker, crane, sorting, RDF", de: "Bunker, Kran, Sortierung, EBS" } },
-  { id: 2, stage: 2, x: 450, y: 250, live: true, lab: "b",
+  { id: 2, stage: 2, x: 450, y: 250, lab: "b",
     t: { en: "Furnace I: the grate", de: "Feuerung I: der Rost" },
     s: { en: "Mass-burn and the 850 °C rule", de: "Rostfeuerung und die 850-°C-Regel" } },
-  { id: 3, stage: 2, x: 450, y: 130, live: false, lab: "a",
+  { id: 3, stage: 2, x: 450, y: 130, lab: "a",
     t: { en: "Furnace II: fluidized bed", de: "Feuerung II: Wirbelschicht" },
     s: { en: "Bubbling and circulating beds", de: "Stationär und zirkulierend" } },
-  { id: 4, stage: 2, x: 450, y: 370, live: false, lab: "sa",
+  { id: 4, stage: 2, x: 450, y: 370, lab: "sa",
     t: { en: "Thermochemical side line", de: "Nebenlinie Thermochemie" },
     s: { en: "Gasification, pyrolysis, plasma", de: "Vergasung, Pyrolyse, Plasma" } },
-  { id: 5, stage: 2, x: 450, y: 530, live: false, lab: "sa",
+  { id: 5, stage: 2, x: 450, y: 530, lab: "sa",
     t: { en: "Wet & hydrothermal side line", de: "Nebenlinie nass & hydrothermal" },
     s: { en: "HTL, HTC, biodiesel", de: "HTL, HTC, Biodiesel" } },
-  { id: 6, stage: 2, x: 450, y: 450, live: false, lab: "sa",
+  { id: 6, stage: 2, x: 450, y: 450, lab: "sa",
     t: { en: "Biological side line", de: "Nebenlinie Biologie" },
     s: { en: "Digestion, landfill gas, bioethanol", de: "Vergärung, Deponiegas, Bioethanol" } },
-  { id: 7, stage: 3, x: 690, y: 250, live: false, lab: "a",
+  { id: 7, stage: 3, x: 690, y: 250, lab: "a",
     t: { en: "Boiler & turbine", de: "Kessel & Turbine" },
     s: { en: "Steam cycle, corrosion, CHP", de: "Dampfkreislauf, Korrosion, KWK" } },
-  { id: 8, stage: 3, x: 690, y: 410, live: false, lab: "sb",
+  { id: 8, stage: 3, x: 690, y: 410, lab: "sb",
     t: { en: "Alternative power blocks", de: "Alternative Kraftblöcke" },
     s: { en: "Gas engines, turbines, fuel cells", de: "Gasmotoren, Turbinen, Brennstoffzellen" } },
-  { id: 9, stage: 4, x: 820, y: 250, live: false, lab: "b",
+  { id: 9, stage: 4, x: 820, y: 250, lab: "b",
     t: { en: "Flue gas cleaning I", de: "Rauchgasreinigung I" },
     s: { en: "NOx and acid gases", de: "NOx und saure Gase" } },
-  { id: 10, stage: 4, x: 930, y: 250, live: false, lab: "a",
+  { id: 10, stage: 4, x: 930, y: 250, lab: "a",
     t: { en: "Flue gas cleaning II", de: "Rauchgasreinigung II" },
     s: { en: "Activated carbon and filters", de: "Aktivkohle und Filter" } },
-  { id: 11, stage: 4, x: 1040, y: 250, live: false, lab: "b",
+  { id: 11, stage: 4, x: 1040, y: 250, lab: "b",
     t: { en: "End of the line: residues", de: "Endstation: Reststoffe" },
     s: { en: "Bottom ash, fly ash, tar", de: "Schlacke, Flugasche, Teer" } },
-  { id: 12, stage: 0, x: 1180, y: 250, live: false, lab: "a",
+  { id: 12, stage: 0, x: 1180, y: 250, lab: "a",
     t: { en: "Final: pick the right route", de: "Finale: die richtige Route" },
     s: { en: "Comparison and final test", de: "Vergleich und Abschlusstest" } },
 ];
@@ -54,7 +54,7 @@ const UI = {
     course: "Waste-to-Energy Line", map: "Line map", results: "Results",
     h1: "Ride the Waste-to-Energy line",
     lede: "Thirteen stops from the tipping hall to the stack. Each stop is a short animated film, a handful of questions, and one honest answer to the question: does EEW use it?",
-    done: "stops completed", open: "Open", soon: "Coming soon", completed: "Completed", watched: "Watched",
+    done: "stops completed", open: "Open", completed: "Completed", watched: "Watched",
     best: "Best", back: "Back to the line map", play: "Play", pause: "Pause", replay: "Replay", resume: "Continue",
     prev: "Previous scene", next: "Next scene", voice: "Voice", voiceOn: "Narration on", voiceOff: "Narration off",
     voiceHint: "The narration is a recorded AI voice. Where a recording is missing, your browser’s own voice reads instead. With narration off, the film runs on a timer with captions.",
@@ -64,13 +64,11 @@ const UI = {
     passed: "Station completed. Resti is proud of you.", notPassed: "You need 80% to complete this stop. The film is only a few minutes long.",
     eewQ: "Does EEW use it?", script: "Voiceover script", dl: "Download script (.txt)", sources: "Sources",
     scene: "Scene", onScreen: "On screen",
-    soonH: "This stop is not open yet", soonP: "The line map already shows where it sits. The film, script and questions follow in the next build.",
-    finalH: "The final test opens when all twelve stops are live", finalP: "It will mix comparison and scenario questions across the whole line, with a pass mark of 80%.",
     ovH: "Results overview", ovLede: "Who has travelled how far, and which questions cause trouble.",
     ovOnly: "Only the owner and editors of this training can see other people’s results. Your own progress is on the line map.",
     ovEmpty: "No one has saved results yet. Share the link, give learners the Contributor role, and their progress will show up here.",
     ovShare: "Learners need the Contributor role on this artifact for their progress to be saved here. Viewers can take the training, but their scores stay on their own device.",
-    learner: "Learner", last: "Last active", learners: "Learners", avg: "Average best score", compl: "Completed all open stops",
+    learner: "Learner", last: "Last active", learners: "Learners", avg: "Average best score", compl: "Completed all stops",
     qStats: "Share of correct answers per question (latest attempt)", you: "you", someone: "Someone",
     loading: "Loading results…", slow: "The results can’t be reached right now. Try again in a moment.", refresh: "Refresh",
     stageLegend: "Stages", stopN: "Stop",
@@ -84,7 +82,7 @@ const UI = {
     course: "Waste-to-Energy-Linie", map: "Linienplan", results: "Ergebnisse",
     h1: "Einsteigen in die Waste-to-Energy-Linie",
     lede: "Dreizehn Stationen von der Anlieferung bis zum Kamin. Jede Station besteht aus einem kurzen Animationsfilm, ein paar Fragen und einer ehrlichen Antwort auf die Frage: Nutzt EEW das?",
-    done: "Stationen geschafft", open: "Geöffnet", soon: "Demnächst", completed: "Abgeschlossen", watched: "Gesehen",
+    done: "Stationen geschafft", open: "Geöffnet", completed: "Abgeschlossen", watched: "Gesehen",
     best: "Bestwert", back: "Zurück zum Linienplan", play: "Abspielen", pause: "Pause", replay: "Nochmal", resume: "Weiter",
     prev: "Vorherige Szene", next: "Nächste Szene", voice: "Stimme", voiceOn: "Sprecher an", voiceOff: "Sprecher aus",
     voiceHint: "Der Sprecher ist eine aufgenommene KI-Stimme. Fehlt eine Aufnahme, liest die Stimme deines Browsers. Mit ausgeschaltetem Sprecher läuft der Film zeitgesteuert mit Untertiteln.",
@@ -94,13 +92,11 @@ const UI = {
     passed: "Station abgeschlossen. Resti ist stolz auf dich.", notPassed: "Für diese Station brauchst du 80 %. Der Film dauert nur ein paar Minuten.",
     eewQ: "Nutzt EEW das?", script: "Sprechertext", dl: "Sprechertext herunterladen (.txt)", sources: "Quellen",
     scene: "Szene", onScreen: "Im Bild",
-    soonH: "Diese Station ist noch nicht geöffnet", soonP: "Der Linienplan zeigt schon, wo sie liegt. Film, Sprechertext und Fragen folgen im nächsten Ausbau.",
-    finalH: "Der Abschlusstest öffnet, sobald alle zwölf Stationen live sind", finalP: "Er mischt Vergleichs- und Szenariofragen über die ganze Linie, bestanden ist er ab 80 %.",
     ovH: "Ergebnisübersicht", ovLede: "Wer ist wie weit gefahren, und welche Fragen machen Probleme.",
     ovOnly: "Nur Besitzer und Bearbeiter dieses Trainings sehen die Ergebnisse anderer. Deinen eigenen Fortschritt findest du im Linienplan.",
     ovEmpty: "Noch hat niemand Ergebnisse gespeichert. Teile den Link, gib den Lernenden die Rolle „Mitwirkender“, dann erscheint ihr Fortschritt hier.",
     ovShare: "Lernende brauchen für dieses Artefakt die Rolle „Mitwirkender“ (Contributor), damit ihr Fortschritt hier gespeichert wird. Betrachter können das Training machen, ihre Ergebnisse bleiben aber auf dem eigenen Gerät.",
-    learner: "Lernende", last: "Zuletzt aktiv", learners: "Lernende", avg: "Durchschnittlicher Bestwert", compl: "Alle offenen Stationen geschafft",
+    learner: "Lernende", last: "Zuletzt aktiv", learners: "Lernende", avg: "Durchschnittlicher Bestwert", compl: "Alle Stationen geschafft",
     qStats: "Anteil richtiger Antworten je Frage (letzter Versuch)", you: "du", someone: "Jemand",
     loading: "Ergebnisse werden geladen …", slow: "Die Ergebnisse sind gerade nicht erreichbar. Versuch es gleich noch einmal.", refresh: "Aktualisieren",
     stageLegend: "Stufen", stopN: "Station",
@@ -693,7 +689,6 @@ Object.assign(SRC, {
   eewSludge: { u: "https://processtechnology.wiley.com/media/story_section_download/1521/attachment.pdf", en: "Trade article with EEW on sludge mono-incineration: all plants use stationary fluidized bed firing", de: "Fachartikel mit EEW zur Klärschlamm-Monoverbrennung: alle Anlagen mit stationärer Wirbelschichtfeuerung" },
   eewStavKva: { u: "https://www.euwid-recycling.de/news/wirtschaft/eew-weiht-monoverbrennungsanlage-fuer-klaerschlamm-in-stavenhagen-ein-090525/", en: "EUWID: EEW inaugurates sludge mono-incineration plant in Stavenhagen", de: "EUWID: EEW weiht Klärschlamm-Monoverbrennungsanlage in Stavenhagen ein" },
 });
-STATIONS[3].live = true; STATIONS[4].live = true;
 
 COURSE[3] = {
   goals: [
@@ -900,7 +895,6 @@ SCENES[4] = () => ({
 });
 
 /* ---------- stations 5 and 6 ---------- */
-STATIONS[5].live = true; STATIONS[6].live = true;
 const noEew = (en, de) => ({ a: { en: "No public sign of it", de: "Öffentlich nicht erkennbar" }, p: { en, de }, src: ["eewShort", "eewFacts"] });
 
 COURSE[5] = {
@@ -1113,7 +1107,6 @@ SCENES[6] = () => ({
 });
 
 /* ---------- stations 7 and 8 ---------- */
-STATIONS[7].live = true; STATIONS[8].live = true;
 const stageIntro = (n) => locator(n, "0");
 const bolt = (x, y) => `<path class="fm" d="M${x} ${y}l-12 20h9l-5 16 16-22h-9l6-14z"/>`;
 
@@ -1355,7 +1348,6 @@ SCENES[8] = () => ({
 });
 
 /* ---------- stations 9, 10, 11 ---------- */
-STATIONS[9].live = true; STATIONS[10].live = true; STATIONS[11].live = true;
 Object.assign(SRC, {
   eewHann: { u: "https://www.eew-energyfromwaste.com/fileadmin/content/veranstaltungen/ifat_2024/broschueren/eew_hannover_d.pdf", en: "EEW Hannover brochure: spray absorber, fabric filter, lime, activated carbon; residues", de: "EEW-Broschüre Hannover: Sprühabsorber, Gewebefilter, Kalk, Aktivkohle; Reststoffe" },
   eewLeud: { u: "https://www.eew-energyfromwaste.com/fileadmin/content/veranstaltungen/ifat_2024/broschueren/eew_leudelange_d.pdf", en: "EEW Leudelange brochure: ammonia water against nitrogen oxides, sodium bicarbonate, lignite coke", de: "EEW-Broschüre Leudelange: Ammoniakwasser gegen Stickoxide, Natriumbicarbonat, Herdofenkoks" },
@@ -1687,7 +1679,6 @@ SCENES[11] = () => ({
 });
 
 /* ---------- station 12: final ---------- */
-STATIONS[12].live = true;
 const FINAL_NEW = [
   { q: { en: "A city has 300,000 tonnes a year of unsorted household waste and wants proven technology. Which route fits?", de: "Eine Stadt hat 300.000 Tonnen unsortierten Hausmüll pro Jahr und will bewährte Technik. Welche Route passt?" },
     o: [{ en: "Moving grate incineration", de: "Rostfeuerung" }, { en: "Plasma gasification", de: "Plasmavergasung" }, { en: "Hydrothermal liquefaction", de: "Hydrothermale Verflüssigung" }, { en: "Bioethanol fermentation", de: "Bioethanol-Fermentation" }],
